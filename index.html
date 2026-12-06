@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>مغامرة البطة 🦆</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;font-family:Tahoma,Arial;background:#74c7ec}canvas{display:block;width:100vw;height:100vh;touch-action:none}
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <script>
+    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+    let w,h,ground,score=0,best=Number(localStorage.duckBest||0),playing=false,over=false;
+    let duck={x:100,y:200,v:0,r:22},stars=[],barriers=[],particles=[];
+    function resize(){w=innerWidth;h=innerHeight;canvas.width=w;canvas.height=h;ground=h*.78}addEventListener('resize',resize);resize();
+    function spawnStar(){stars.push({x:w+30,y:ground-60-Math.random()*170,r:12,spin:0})}
+    function spawnBarrier(){barriers.push({x:w+40,y:ground-58-Math.random()*100,w:35,h:58+Math.random()*75})}
+    function start(){score=0;duck={x:Math.min(100,w*.18),y:ground-44,v:0,r:22};stars=[];barriers=[];particles=[];playing=true;over=false;spawnStar();spawnBarrier()}
+    function jump(){if(!playing){start();return}duck.v=-11}
+    addEventListener('pointerdown',jump);addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp')jump()});
+    let last=0,starTimer=0,barrierTimer=0;
+    function loop(t){let dt=Math.min((t-last)/16.67,2);last=t;
+      ctx.fillStyle='#74c7ec';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#fff';for(let i=0;i<6;i++){let x=(i*260-t*.018)%(w+180)-180;ctx.beginPath();ctx.arc(x,90+(i%2)*55,28,0,7);ctx.arc(x+30,85+(i%2)*55,38,0,7);ctx.arc(x+65,92+(i%2)*55,25,0,7);ctx.fill()}
+      ctx.fillStyle='#69b34c';ctx.fillRect(0,ground,w,h-ground);ctx.fillStyle='#54a339';ctx.fillRect(0,ground,w,12);
+      if(playing){duck.v+=.55*dt;duck.y+=duck.v*dt;if(duck.y+duck.r>ground){duck.y=ground-duck.r;duck.v=0}if(duck.y-duck.r<0){duck.y=duck.r;duck.v=0}
+        starTimer-=dt;barrierTimer-=dt;if(starTimer<=0){spawnStar();starTimer=75+Math.random()*55}if(barrierTimer<=0){spawnBarrier();barrierTimer=110+Math.random()*100}
+        let speed=(5+Math.min(score*.08,5))*dt;
+        for(let s of stars){s.x-=speed;s.spin+=.08*dt;if(Math.hypot(s.x-duck.x,s.y-duck.y)<duck.r+s.r){s.x=-999;score+=10;for(let i=0;i<8;i++)particles.push({x:s.x,y:s.y,vx:(Math.random()-.5)*7,vy:(Math.random()-1)*7,l:30})}}stars=stars.filter(s=>s.x>-40);
+        for(let b of barriers){b.x-=speed;if(duck.x+duck.r>b.x&&duck.x-duck.r<b.x+b.w&&duck.y+duck.r>b.y&&duck.y-duck.r<b.y+b.h)over=true}barriers=barriers.filter(b=>b.x>-100);
+        if(over){playing=false;over=true;best=Math.max(best,score);localStorage.duckBest=best}}
+      ctx.fillStyle='#ffd84d';for(let s of stars){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.spin);ctx.beginPath();for(let i=0;i<10;i++){let a=i*Math.PI/5-Math.PI/2,r=i%2?s.r*.45:s.r;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()}
+      ctx.fillStyle='#805d38';for(let b of barriers){ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#9f7549';ctx.fillRect(b.x-5,b.y,b.w+10,12);ctx.fillStyle='#805d38'}
+      ctx.save();ctx.translate(duck.x,duck.y);ctx.rotate(Math.max(-.35,Math.min(.35,duck.v*.035)));ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(0,0,30,22,0,0,7);ctx.fill();ctx.fillStyle='#f8ca48';ctx.beginPath();ctx.arc(19,-13,15,0,7);ctx.fill();ctx.fillStyle='#ff9838';ctx.beginPath();ctx.moveTo(31,-13);ctx.lineTo(48,-8);ctx.lineTo(31,-3);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(25,-17,3,0,7);ctx.fill();ctx.restore();
+      for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l-=dt;ctx.fillStyle='#ffd84d';ctx.fillRect(p.x,p.y,5,5)}particles=particles.filter(p=>p.l>0);
+      ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(20,20,180,52);ctx.fillStyle='#fff';ctx.font='bold 22px Tahoma';ctx.fillText('النقاط: '+score,35,53);ctx.textAlign='center';
+      if(!playing){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(0,0,w,h);ctx.fillStyle='#fff';ctx.font='bold 38px Tahoma';ctx.fillText(over?'انتهت الجولة':'مغامرة البطة 🦆',w/2,h*.38);ctx.font='20px Tahoma';ctx.fillText(over?'أفضل نقاط: '+best:'اضغط للقفز والبدء',w/2,h*.38+45)}ctx.textAlign='start';requestAnimationFrame(loop)}
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
